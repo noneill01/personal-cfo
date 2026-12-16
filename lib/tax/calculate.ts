@@ -8,14 +8,14 @@ import { rentalDuplicateIssues } from "./rental.ts";
 const total = (facts: TaxFact[], types: TaxFact["type"][]) => facts.filter(fact => types.includes(fact.type)).reduce((sum, fact) => sum + fact.amount, 0);
 const round = (value: number) => Math.round(value * 100) / 100;
 
-function estimateMainRateIncomeTax(income: number, taxYear: string) {
+export function estimateMainRateIncomeTax(income: number, taxYear: string, grossRelief = 0, investmentIncome = 0) {
   const rules = rulesForTaxYear(taxYear);
   if (!rules) return undefined;
-  const allowance = Math.max(0, rules.personalAllowance - Math.max(0, income - rules.personalAllowanceTaperStart) / 2);
+  const allowance = Math.max(0, rules.personalAllowance - Math.max(0, income + investmentIncome - grossRelief - rules.personalAllowanceTaperStart) / 2);
   const taxable = Math.max(0, income - allowance);
-  const basic = Math.min(taxable, rules.basicRateBand);
-  const higher = Math.min(Math.max(0, taxable - rules.basicRateBand), rules.higherRateBandCeiling - rules.basicRateBand);
-  const additional = Math.max(0, taxable - rules.higherRateBandCeiling);
+  const basic = Math.min(taxable, rules.basicRateBand + grossRelief);
+  const higher = Math.min(Math.max(0, taxable - rules.basicRateBand - grossRelief), rules.higherRateBandCeiling - rules.basicRateBand);
+  const additional = Math.max(0, taxable - rules.higherRateBandCeiling - grossRelief);
   return { allowance, taxable, liability: round(basic * rules.basicRate + higher * rules.higherRate + additional * rules.additionalRate), rules };
 }
 

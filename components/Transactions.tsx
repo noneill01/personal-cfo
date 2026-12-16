@@ -52,8 +52,8 @@ export default function Transactions(props: TransactionsScreenProps) {
 <div className="transaction-heading">
 <div>
 <span className="insight-label">ACTIVITY</span>
-<h2>Where your money went.</h2>
-<p>Choose a period, search your records, or open a transaction to edit its details.</p>
+<h2>Activity</h2>
+<p>Review transactions and categorise them here. Open Spending patterns below to compare completed pay cycles.</p>
 </div>
 <div className="coverage-badge">
 <span>DATA COVERAGE</span>
@@ -170,10 +170,10 @@ export default function Transactions(props: TransactionsScreenProps) {
 <div className={`category-icon cat-${catClass}`}>{t.category.slice(0,1)}</div>
 <div className="activity-copy">
 <strong>{t.merchant}</strong>
-<span>{t.account}{t.transactionTime?` · ${t.transactionTime.slice(0,5)}`:""} · {t.category} › {txSubcategory}</span>
+<span>{t.account}{t.transactionTime?` · ${t.transactionTime.slice(0,5)}`:""}</span>
 {t.reference&&<small>{t.reference}</small>}
 </div>
-<div className="row-edit" aria-label={`Edit details for ${t.merchant}`}><div className="row-edit-content"><div className="classification-controls">
+<div className="row-edit" aria-label={`Edit details for ${t.merchant}`}><div className="classification-controls">
 <select aria-label={`Category for ${t.merchant}`} title={lockedTransfer?"Monzo pot transfers are automatically excluded from spending":undefined} disabled={lockedTransfer} className={`category-select cat-${catClass}`} value={t.category} onChange={e=>applyMerchantClassification(t.id,e.target.value)}>{categories.map(c=>
 <option key={c}>{c}</option>)}</select>
 <div className="subcategory-control">
@@ -182,22 +182,15 @@ export default function Transactions(props: TransactionsScreenProps) {
 <button aria-label={`Add a subcategory under ${t.category}`} disabled={lockedTransfer} title={lockedTransfer?"Monzo pot transfers are automatically excluded from spending":"Create a more granular subcategory"} onClick={()=>{setSubcategoryDialog({category:t.category,transactionId:t.id});setNewSubcategory("")}}>＋</button>
 </div>
 </div>
-{t.amount<0&&<label className={`treatment-control treatment-${treatment.toLowerCase().replace(/[^a-z]+/g,"-")}`}><span className="sr-only">Spending treatment for {t.merchant}</span><select aria-label={`Spending treatment for ${t.merchant}`} value={treatment} disabled={lockedTransfer||treatment==="Transfer / savings"} onChange={event=>updateSpendingTreatment(t.id,event.target.value as SpendingTreatment)}>{["Recurring","Normal variable","Planned one-off","Unplanned one-off","Reimbursable business","Transfer / savings"].map(option=><option key={option}>{option}</option>)}</select></label>}
-{!lockedTransfer&&treatment!=="Transfer / savings"&&<details><summary>Analysis preference</summary><SpendingNatureSelect inherit label={`Spending analysis override for ${t.merchant}`} value={t.spendingNature} onChange={value=>props.updateSpendingNature(t.id,value)}/><small>Only this record. Fixed commitments and accounting exclusions still apply.</small></details>}
-</div></div><strong className={t.amount>0?"activity-amount positive":"activity-amount"}>{t.amount>0?"+":""}{gbpExact.format(t.amount)}</strong>
+{t.amount<0&&<label className={`treatment-control treatment-${treatment.toLowerCase().replace(/[^a-z]+/g,"-")}`}><span className="sr-only">Type of spending for {t.merchant}</span><select aria-label={`Type of spending for ${t.merchant}`} value={treatment} disabled={lockedTransfer||treatment==="Transfer / savings"} onChange={event=>updateSpendingTreatment(t.id,event.target.value as SpendingTreatment)}>{["Recurring","Normal variable","Planned one-off","Unplanned one-off","Reimbursable business","Transfer / savings"].map(option=><option key={option}>{option}</option>)}</select></label>}
+{!lockedTransfer&&t.amount<0&&treatment!=="Transfer / savings"&&<details className="row-pattern-override"><summary>Spending pattern exception</summary><p>Usually the category determines whether a purchase counts as everyday, essential or irregular spending. Change this only if this transaction is an exception. It does not change the amount spent or your budget.</p><SpendingNatureSelect inherit label={`Spending pattern exception for ${t.merchant}`} value={t.spendingNature} onChange={value=>props.updateSpendingNature(t.id,value)}/></details>}
+</div><strong className={t.amount>0?"activity-amount positive":"activity-amount"}>{t.amount>0?"+":""}{gbpExact.format(t.amount)}</strong>
 </div>
 </div>})}</div>{txLimit<recordRows.length&&<button className="load-more" onClick={()=>setTxLimit(n=>n+30)}>Show 30 more</button>}{!recordRows.length&&<div className="empty-transactions">
 <strong>No matching activity</strong>
 <span>Try another account, view, period, category or subcategory.</span>
 </div>}</article>
-<SpendingChanges store={store} payday={payday} salaryDates={salaryDates} currentKey={currentCycleKey} today={`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`} onInspect={item=>{setComparison({item,filters:filterKey});setTxLimit(30);document.getElementById('activity-records')?.scrollIntoView({behavior:'smooth',block:'start'});}}/>
-<button className="text-button" onClick={()=>setTab("Leakage")}>Spending worth reviewing →</button>
-
-        <div className="cycle-context">
-<span>{period==="Current pay cycle"?"LIVE PAY PERIOD":period==="Last completed pay cycle"?"LAST COMPLETED PAY PERIOD":"SELECTED ACTIVITY PERIOD"}</span>
-<strong>{selectedPeriodLabel}</strong>
-<small>Uses your configured period boundaries. Imported activity may still be incomplete; check account coverage above.</small>
-</div>
+<details className="activity-explore" id="spending-patterns"><summary><span><b>Spending patterns</b><small>Compare completed pay cycles and inspect the purchases behind a change</small></span><i>Explore</i></summary><SpendingChanges store={store} payday={payday} salaryDates={salaryDates} currentKey={currentCycleKey} today={`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`} onInspect={item=>{setComparison({item,filters:filterKey});setTxLimit(30);document.getElementById('activity-records')?.scrollIntoView({behavior:'smooth',block:'start'});}}/></details>
         <details className="overview-more"><summary><span><b>Category breakdown and history</b><small>Explore spending patterns across periods</small></span><i>Explore</i></summary><section className="transaction-insights">
 <article className="panel">
 <div className="panel-head">

@@ -104,6 +104,7 @@ export type Store = {
   /** Evidence metadata and extracted facts only; original tax documents are never stored in the app bundle. */
   taxDocuments?: TaxDocument[];
   taxFacts?: TaxFact[];
+  taxPlans?: Record<string, import("./tax/forecast.ts").TaxPlan>;
   merchantRules?: MerchantRule[];
   customSubcategories?: Record<string, string[]>;
   cardStatement?: CardStatementSummary;

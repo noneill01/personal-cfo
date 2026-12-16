@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./tax-forecast.css";
 
 export const metadata: Metadata = {
   title: "Personal CFO",

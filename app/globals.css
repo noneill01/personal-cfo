@@ -1362,3 +1362,59 @@ body { line-height: 1.5; }
 .settings-directory{display:grid;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:18px}.settings-directory>button{display:grid;gap:6px;text-align:left;padding:18px 20px;border:0;border-bottom:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}.settings-directory>button:last-child{border-bottom:0}.settings-directory>button:hover,.position-row button:hover,.period-totals button:hover{background:var(--canvas)}.settings-directory span{color:var(--muted);font-size:.95rem}.add-data-dialog{max-width:620px}.add-data-dialog h2{margin:0 30px 20px 0}.context-back{margin:8px 0 18px}.context-tools{display:flex;gap:20px;flex-wrap:wrap;padding:8px 0 16px}.plan-intro{display:flex;justify-content:space-between;gap:24px}.plan-intro h2{font-size:1.5rem;margin:0 0 10px}.plan-intro small{display:block;max-width:520px;font-size:.9rem;line-height:1.5;color:var(--muted)}.plan-inputs{display:grid;gap:12px;min-width:260px}.plan-inputs label{display:grid;gap:7px;font-size:.95rem}.budget-clean-grid{grid-template-columns:1fr}.plan-card.plan-editor{width:100%}.plan-editor .plan-group-note{font-size:.95rem}.plan-evidence{margin:12px 0}.plan-evidence .essential-card-evidence{margin-bottom:0}
 .activity-evidence{padding:12px 0;border-top:1px solid var(--line)}.advanced-filters>div{display:grid;gap:8px;padding:12px 0}.advanced-filters summary{padding:10px 0}.transactions-page .activity-row{grid-template-columns:38px minmax(180px,1fr) minmax(260px,340px) minmax(90px,auto);gap:14px;align-items:start}.row-edit{position:relative}.row-edit-content{display:grid;gap:8px;min-width:260px;padding:10px;background:var(--canvas);border:1px solid var(--line);border-radius:8px}.row-edit .classification-controls{display:grid;grid-template-columns:minmax(110px,1fr) minmax(120px,1fr);gap:8px}.row-edit select{font-size:.9rem;max-width:100%}.activity-list .activity-copy strong{font-size:1rem}.activity-list .activity-copy span{font-size:.9rem}.activity-list .activity-amount{font-size:1.05rem}.transaction-head .transaction-controls{margin-top:12px}.transaction-kpis>div,.transaction-kpis>button{padding:12px}.review-next-task{padding:18px;border-left:4px solid var(--blue)}.review-next-task h3{margin:0 0 8px}.review-checklist>summary{padding:12px 0;cursor:pointer;font-weight:700}
 @media(max-width:850px){.position-row{grid-template-columns:1fr}.position-row button{border-right:0;border-bottom:1px solid var(--line);padding:16px}.period-totals{grid-template-columns:repeat(2,minmax(0,1fr))}.period-totals button{border-bottom:1px solid var(--line)}.plan-intro{display:grid}.plan-inputs{min-width:0}.home-simple .panel-head{flex-wrap:wrap}.home-simple .panel{padding:18px}.transactions-page .activity-row{grid-template-columns:30px minmax(0,1fr) auto}.row-edit{grid-column:2/-1;grid-row:2}.row-edit-content{min-width:0}.row-edit .classification-controls{grid-template-columns:1fr}.activity-amount{grid-column:3;grid-row:1}.simple-trend text{font-size:13px}}
+
+/* Indigo is the visual identity; green is reserved for positive financial states. */
+:root{--ink:#242446;--muted:#62647b;--line:#dadbea;--canvas:#f5f4fb;--card:#fff;--surface-2:#eeedf8;--nav:#272058;--blue:#5143c6;--accent:#5143c6;--purple:#6d3fc3;--orange:#cf614e;--sand:#fff0e7;--green:#087b63;--green-dark:#06644f;--green-soft:#dff4ec;--shadow:0 8px 24px #30265b12}
+[data-theme="dark"]{--ink:#f5f3ff;--muted:#bec1d6;--line:#414258;--canvas:#090a10;--card:#171923;--surface-2:#222431;--nav:#11111b;--blue:#b3a7ff;--accent:#b3a7ff;--purple:#d0a8ff;--orange:#ff9d85;--sand:#3b2924;--green:#67dfb3;--green-dark:#46c998;--green-soft:#1c3b31;--shadow:0 10px 28px #0008}
+.sidebar,[data-theme="dark"] .sidebar{background:linear-gradient(180deg,#332870,#241d54)}
+.sidebar nav button.active,.sidebar nav button[aria-current="page"],[data-theme="dark"] .sidebar nav button.active,[data-theme="dark"] .sidebar nav button[aria-current="page"]{background:#5946af;box-shadow:inset 4px 0 #ffab8f;color:#fff}
+.brand-mark{background:#ffad90;color:#3c214c}
+.hero-card,.health-card,.account-total,.update-summary,.budget-hero,[data-theme="dark"] .hero-card,[data-theme="dark"] .health-card,[data-theme="dark"] .account-total,[data-theme="dark"] .update-summary,[data-theme="dark"] .budget-hero{background:linear-gradient(130deg,#3b2e82,#5d3e9a);color:#fff}
+.primary,.recommendation-head button{background:#5143c6;border-color:#5143c6;color:#fff}
+.primary:hover,.recommendation-head button:hover{background:#4033a5;border-color:#4033a5}
+[data-theme="dark"] .primary{background:#aa9bff;border-color:#aa9bff;color:#211a52}
+.text-button,.eyebrow{color:var(--accent)}
+.home-simple .position-row{border-color:var(--line)}
+.home-simple .position-row button{background:var(--card)}
+.home-simple .position-row button:first-child{border-top:4px solid var(--blue)}
+.home-simple .position-row button:nth-child(2){border-top:4px solid var(--orange)}
+.home-simple .position-row button:nth-child(3){border-top:4px solid var(--purple)}
+.home-simple .position-row button:hover{background:var(--surface-2)}
+.home-simple .period-summary{border-top:4px solid var(--blue)}
+.progress i,.category-bars i{background:var(--blue)}
+.sidebar-foot .privacy-dot{background:#ffad90;box-shadow:0 0 0 4px #6e4c90}
+.income-bar{background:var(--green)}.spend-bar{background:var(--orange)}
+.spending-change-item{border-left:3px solid var(--blue)}
+
+/* Category and spending type stay visible. Only exceptional analysis overrides are optional. */
+.transactions-page .activity-row{grid-template-columns:38px minmax(170px,1fr) minmax(480px,1.5fr) auto;align-items:center;gap:10px 14px}
+.transactions-page .activity-amount{grid-column:4;grid-row:1;white-space:nowrap}
+.transactions-page .row-edit{grid-column:3;grid-row:1;min-width:0}
+.transactions-page .row-edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,.48fr);align-items:center;gap:8px}
+.transactions-page .row-edit .classification-controls{display:grid;grid-template-columns:minmax(110px,1fr) minmax(130px,1fr);gap:8px}
+.transactions-page .row-edit .category-select,.transactions-page .row-edit .subcategory-select{min-width:0;width:100%;max-width:none}
+.transactions-page .row-edit>.treatment-control{display:block;min-width:0;max-width:100%}
+.transactions-page .row-edit>.treatment-control select{width:100%;min-width:0;max-width:100%}
+.transactions-page .row-pattern-override{grid-column:1/-1;margin-top:0}
+.transactions-page .row-pattern-override>summary{width:max-content;cursor:pointer;color:var(--muted);font-size:.85rem;font-weight:650}
+.transactions-page .row-pattern-override p{margin:8px 0;color:var(--muted);font-size:.875rem;line-height:1.5}
+.activity-explore{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.activity-explore>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px;cursor:pointer;list-style:none}
+.activity-explore>summary::-webkit-details-marker{display:none}
+.activity-explore>summary span{display:grid;gap:4px}
+.activity-explore>summary b{font-size:1.05rem;color:var(--ink)}
+.activity-explore>summary small{color:var(--muted);font-size:.9rem}
+.activity-explore>summary i{font-style:normal;color:var(--blue);font-weight:750}
+.activity-explore[open]>summary{border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--blue) 7%,var(--card))}
+.activity-explore .spending-changes{border:0;border-radius:0;box-shadow:none}
+@media(max-width:1150px){.transactions-page .activity-row{grid-template-columns:30px minmax(0,1fr) auto}.transactions-page .activity-amount{grid-column:3}.transactions-page .row-edit{grid-column:2/-1;grid-row:2}.activity-explore>summary{padding:15px}}
+@media(max-width:680px){.transactions-page .row-edit{grid-template-columns:1fr}.transactions-page .row-edit .classification-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Activity records always use theme-matched text and surfaces. Category colour
+   stays on the icon; form controls never inherit a pale pill with pale text. */
+.transactions-page .activity-row{background:var(--card);color:var(--ink)}
+.transactions-page .activity-copy strong,.transactions-page .activity-amount{color:var(--ink)!important}
+.transactions-page .activity-copy span{color:var(--muted)!important}
+.transactions-page .activity-amount.positive{color:var(--green)!important}
+.transactions-page .row-edit :is(.category-select,.subcategory-select,.treatment-control select){background:var(--surface-2)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.transactions-page .row-edit :is(.category-select,.subcategory-select,.treatment-control select):disabled{opacity:.72}

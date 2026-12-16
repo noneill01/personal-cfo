@@ -4,6 +4,8 @@ import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import type { Store } from "../lib/types.ts";
 import { currentTaxYear, isTrackedTaxYear, matchingRentalTransactions, taxYearCompleted, taxYearForDate, taxYearLabel, type PensionTaxTreatment, type TaxDocument, type TaxFact, type TaxFactType } from "../lib/tax/index.ts";
 import { taxOverview } from "../lib/tax/overview.ts";
+import TaxForecast from "./tax/TaxForecast.tsx";
+import { forecastYear } from "../lib/tax/planning-rules.ts";
 import TaxYearEnd from "./tax/TaxYearEnd.tsx";
 import TaxEmployments from "./tax/TaxEmployments.tsx";
 import TaxEvidenceAudit from "./tax/TaxEvidenceAudit.tsx";
@@ -11,23 +13,28 @@ import TaxEmploymentEnd from "./tax/TaxEmploymentEnd.tsx";
 
 type ManualDraft = { type: TaxFactType; amount: string; date: string; provider: string; explanation: string; treatment: PensionTaxTreatment; rentalDisposition: "" | "link" | "separate"; linkedTransactionId: string };
 const manualOptions: Array<{ value: TaxFactType; label: string; note: string }> = [
-  { value: "savings-interest", label: "Savings interest", note: "Evidence only; detailed savings tax is not estimated in V1." },
-  { value: "dividend-income", label: "Dividend income", note: "Evidence only; dividend tax is not estimated in V1." },
+  { value: "savings-interest", label: "Savings interest", note: "Taxable interest outside exempt accounts, before allowances." },
+  { value: "dividend-income", label: "Dividend income", note: "Taxable dividends outside exempt accounts, before allowances." },
   { value: "rental-income", label: "Rental income", note: "Adds to property evidence." },
   { value: "rental-expense", label: "Confirmed rental expense", note: "Use only once you are comfortable it is allowable." },
   { value: "vct-subscription", label: "VCT subscription", note: "Tracked as evidence; relief is not assumed." },
   { value: "vct-relief", label: "VCT relief confirmed", note: "Reduces the displayed estimated balance, not taxable income." },
-  { value: "self-assessment-payment", label: "Self Assessment payment", note: "Tracks tax already paid." },
+  { value: "self-assessment-payment", label: "Self Assessment payment", note: "Credit for the selected tax year, even if paid later." },
+  { value: "taxable-benefit", label: "Benefit outside payroll", note: "Only if excluded from taxable pay." },
+  { value: "rsu-taxable-income", label: "Taxable award outside payroll", note: "Only if excluded from taxable pay; not sale proceeds." },
   { value: "other-taxable-income", label: "Other taxable income", note: "Included in the UK-main-rates estimate." },
-  { value: "pension-contribution", label: "Pension contribution", note: "Visible as evidence; tax treatment requires review." },
+  { value: "pension-contribution", label: "Pension contribution", note: "For relief at source enter the net payment, not the gross amount." },
 ];
 const blankManual = (date = new Date().toISOString().slice(0, 10)): ManualDraft => ({ type: "savings-interest", amount: "", date, provider: "", explanation: "", treatment: "unknown", rentalDisposition: "", linkedTransactionId: "" });
 const sourceLabel = (value: TaxFact["sourceType"]) => value === "manual" ? "Manual" : value === "p60" ? "P60" : value === "p45" ? "P45" : value === "payslip" ? "Payslip" : value === "transaction" ? "Bank transaction" : value;
 const confidenceLabel = (value: TaxFact["confidence"]) => value === "verified" ? "Verified" : value === "high" ? "High confidence" : value === "medium" ? "Needs review" : "Low confidence";
 
-export default function Tax({ store, setStore, gbp }: { store: Store; setStore: Dispatch<SetStateAction<Store>>; gbp: Intl.NumberFormat }) {
+export default function Tax({ store, setStore, gbp, surplus, today }: { surplus:number; today:string; store: Store; setStore: Dispatch<SetStateAction<Store>>; gbp: Intl.NumberFormat }) {
   const [taxYear, setTaxYear] = useState(currentTaxYear());
-  const { facts, activeFacts, years, activeTaxYear, position, documents, reconciliation, superseded } = useMemo(() => taxOverview(store, taxYear), [store, taxYear]);
+  const view = useMemo(() => taxOverview(store, taxYear, today), [store, taxYear, today]);
+  const { facts, activeFacts, years, activeTaxYear, documents, reconciliation, superseded } = view;
+  const planning = activeTaxYear === forecastYear && (!store.profile?.region || store.profile.region.currency==="GBP");
+  const position = planning ? {...view.position, issues:view.position.issues.filter(issue=>!["pension-relief-uncomputed","unsupported-investment-income","rsu-treatment"].includes(issue.id))} : view.position;
   const [openEvidence, setOpenEvidence] = useState<string | null>(null);
   const [manual, setManual] = useState<ManualDraft>(() => blankManual());
   const [editingFactId, setEditingFactId] = useState<string | null>(null);
@@ -44,7 +51,7 @@ export default function Tax({ store, setStore, gbp }: { store: Store; setStore: 
     const existing = (store.taxFacts ?? []).find(item => item.id === editingFactId);
     if (manual.type === "rental-income" && rentalCandidates.length && !manual.rentalDisposition) { setEntryNotice("Choose whether the matching bank receipt is this same rental payment or a separate payment."); return; }
     const linkedTransactionIds = manual.type === "rental-income" && manual.rentalDisposition === "link" && manual.linkedTransactionId ? [manual.linkedTransactionId] : undefined;
-    const fact: TaxFact = { ...existing, id: editingFactId || `tax-manual-${Date.now()}`, taxYear: taxYearForDate(manual.date), type: manual.type, amount: Math.round(amount * 100) / 100, date: manual.date, sourceType: "manual", confidence: "medium", status: "active", provider: manual.provider.trim() || undefined, explanation: manual.explanation.trim() || "Manual tax fact.", treatment: manual.type === "pension-contribution" ? manual.treatment : undefined, linkedTransactionIds, provenance: { ...existing?.provenance, enteredAt: now, separateEconomicEvent: manual.type === "rental-income" ? manual.rentalDisposition === "separate" : undefined } };
+    const fact: TaxFact = { ...existing, id: editingFactId || `tax-manual-${Date.now()}`, taxYear: manual.type==="self-assessment-payment"?activeTaxYear:taxYearForDate(manual.date), type: manual.type, amount: Math.round(amount * 100) / 100, date: manual.date, sourceType: "manual", confidence: "medium", status: "active", provider: manual.provider.trim() || undefined, explanation: manual.explanation.trim() || "Manual tax fact.", treatment: manual.type === "pension-contribution" ? manual.treatment : undefined, linkedTransactionIds, provenance: { ...existing?.provenance, enteredAt: now, allocatedYear: manual.type==="self-assessment-payment"?activeTaxYear:undefined, separateEconomicEvent: manual.type==="rsu-taxable-income" ? true : manual.type === "rental-income" ? manual.rentalDisposition === "separate" : undefined } };
     setStore(current => ({ ...current, taxFacts: editingFactId ? (current.taxFacts ?? []).map(item => item.id === editingFactId ? fact : item) : [...(current.taxFacts ?? []), fact], taxSchemaVersion: 2, updatedAt: now.slice(0, 10) }));
     setTaxYear(fact.taxYear); setEditingFactId(null); setManual(blankManual());
     setEntryNotice(editingFactId ? "Manual tax fact updated locally." : "Manual tax fact added locally.");
@@ -62,11 +69,12 @@ export default function Tax({ store, setStore, gbp }: { store: Store; setStore: 
   const payeEvidence = evidenceFor("PAYE tax paid");
   return <section className="tax-screen">
     <section className="tax-hero panel">
-      <div><span className="insight-label">ESTIMATED TAX POSITION</span><h2>Tax — {activeTaxYear}</h2><p>{taxYearCompleted(activeTaxYear) ? "Completed tax year" : activeTaxYear === currentTaxYear() ? "Current tax year" : "Upcoming tax year"} · {taxYearLabel(activeTaxYear)}. Figures reflect recorded evidence.</p></div>
+      <div><span className="insight-label">ESTIMATED TAX POSITION</span><h2>Tax — {activeTaxYear}</h2><p>{taxYearCompleted(activeTaxYear) ? "Completed tax year" : activeTaxYear === currentTaxYear() ? "Current tax year" : "Upcoming tax year"} · {taxYearLabel(activeTaxYear)}. {planning?"Forecast and recorded evidence shown separately.":"Recorded evidence · forecast rules unavailable for this year or currency."}</p></div>
       <label className="tax-year-picker"><span>Tax year</span><select value={activeTaxYear} onChange={event => setTaxYear(event.target.value)}>{years.map(year => <option key={year} value={year}>{year} · {taxYearLabel(year)}</option>)}</select></label>
       <span className={`tax-readiness status-${position.readiness.status.toLowerCase().replace(/\s+/g, "-")}`}>{position.readiness.status}</span>
     </section>
 
+    {planning ? <TaxForecast view={view} store={store} setStore={setStore} today={today} surplus={surplus}/> : <>
     <section className="tax-position-grid" aria-label="Estimated tax position">
       {position.taxYearStatus === "open" ? <>
         <article><span>Taxable pay YTD</span><strong>{employmentEvidence.length ? gbp.format(position.income.employment) : "No evidence"}</strong><small>Recorded employment taxable pay so far</small></article>
@@ -79,7 +87,7 @@ export default function Tax({ store, setStore, gbp }: { store: Store; setStore: 
         <article className={estimatedBalance === undefined ? "neutral" : estimatedBalance > 0 ? "due" : "overpaid"}><span>Estimated balance</span><strong>{estimatedBalance === undefined ? "Incomplete" : `${estimatedBalance > 0 ? "Potentially due " : estimatedBalance < 0 ? "Potential overpayment " : ""}${gbp.format(Math.abs(estimatedBalance))}`}</strong><small>{position.calculationStatus === "partial" ? "Partial estimate — review exclusions" : "Estimate after recorded tax paid"}</small></article>
       </>}
     </section>
-    <p className="tax-calculation-note"><b>{position.calculationStatus === "estimated" ? "Estimate available." : position.calculationStatus === "partial" ? "Partial estimate." : "Annual estimate unavailable."}</b> {position.calculationNote}</p>
+    <p className="tax-calculation-note"><b>{position.calculationStatus === "estimated" ? "Estimate available." : position.calculationStatus === "partial" ? "Partial estimate." : "Annual estimate unavailable."}</b> {position.calculationNote}</p></>}
 
     <section className="tax-layout">
       <div className="tax-main">
@@ -103,7 +111,7 @@ export default function Tax({ store, setStore, gbp }: { store: Store; setStore: 
       </div>
 
       <aside className="tax-side">
-        <article className="panel tax-readiness-panel"><span className="insight-label">DATA READINESS</span><h3>{position.readiness.status}</h3><p>{position.readiness.summary}</p><div>{position.readiness.checks.map(check => <div className={`tax-check ${check.status}`} key={check.label}><i>{check.status === "complete" ? "✓" : check.status === "partial" ? "◐" : "—"}</i><span><b>{check.label}</b><small>{check.detail}</small></span></div>)}</div></article>
+        <article className="panel tax-readiness-panel"><span className="insight-label">DATA READINESS</span><h3>{position.readiness.status}</h3><p>{position.readiness.summary}</p><div>{position.readiness.checks.map(check => <div className={`tax-check ${check.status}`} key={check.label}><i>{check.status === "complete" ? "✓" : check.status === "partial" ? "◐" : "—"}</i><span><b>{check.label}</b><small>{planning && check.label==="Savings & investments"?"See forecast for savings and dividend treatment.":check.detail}</small></span></div>)}</div></article>
         <article className="panel tax-issues-panel"><span className="insight-label">WHAT NEEDS ATTENTION</span><h3>{position.issues.length ? `${position.issues.length} item${position.issues.length === 1 ? "" : "s"}` : "Nothing urgent"}</h3>{position.issues.length ? <ul>{position.issues.map(issue => <li className={issue.severity} key={issue.id}><b>{issue.title}</b><span>{issue.explanation}</span>{issue.action && <small>{issue.action}</small>}</li>)}</ul> : <p>Keep importing evidence as it arrives, then review this position before using it for a return.</p>}</article>
       </aside>
     </section>
@@ -115,7 +123,7 @@ export default function Tax({ store, setStore, gbp }: { store: Store; setStore: 
       <article className="panel tax-entry"><span className="insight-label">MANUAL EVIDENCE</span><h3>{editingFactId ? "Edit manual fact" : "Add a tax fact"}</h3><p>Manual entries always remain labelled as manual and can be changed or removed.</p>
         <div className="tax-form-grid">
           <label>Type<select value={manual.type} onChange={event => setManual(value => ({ ...value, type: event.target.value as TaxFactType, rentalDisposition: "", linkedTransactionId: "" }))}>{manualOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-          <label>Date<input type="date" value={manual.date} onChange={event => setManual(value => ({ ...value, date: event.target.value, rentalDisposition: "", linkedTransactionId: "" }))}/></label>
+          <label>{manual.type==="self-assessment-payment"?"Paid date · credit "+activeTaxYear:"Date"}<input type="date" value={manual.date} onChange={event => setManual(value => ({ ...value, date: event.target.value, rentalDisposition: "", linkedTransactionId: "" }))}/></label>
           <label>Amount<input type="number" min="0" step="0.01" value={manual.amount} onChange={event => setManual(value => ({ ...value, amount: event.target.value, rentalDisposition: "", linkedTransactionId: "" }))}/></label>
           <label>Provider<input value={manual.provider} onChange={event => setManual(value => ({ ...value, provider: event.target.value }))} placeholder="Optional"/></label>
           {manual.type === "pension-contribution" && <label>Pension treatment<select value={manual.treatment} onChange={event => setManual(value => ({ ...value, treatment: event.target.value as PensionTaxTreatment }))}><option value="unknown">Unknown — needs review</option><option value="salary-sacrifice">Salary sacrifice</option><option value="net-pay">Net pay</option><option value="relief-at-source">Relief at source</option></select></label>}
